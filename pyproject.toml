@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tda-cluster-model"
+authors = [
+  { name="Pavel", email="your.email@example.com" },
+]
+description = "A package for topological data analysis using cluster models"
+requires-python = ">=3.12"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Machine Learning",
+    "Intended Audience :: Developers",
+    "Typing :: Typed"
+]
+dependencies = [
+    "numpy",
+    "scikit-learn",
+]
+keywords = [
+  "gradient boosting",
+  "extreme gradient boosting",
+  "topology",
+  "topological data analysis"
+]
+
+dynamic = [
+  "version",
+  "readme",
+  "dependencies",
+  "license"
+]
+
+[tool.setuptools.dynamic]
+readme = {file = ["README.md"], content-type = "text/markdown"}
+dependencies = {file = "requirements.txt"}
+version = {file = "version.txt"}
+license = {file = "LICENSE"}
+
+[project.urls]
+Homepage = "https://github.com/yourusername/tda-cluster-model"
+Repository = "https://github.com/yourusername/tda-cluster-model"
+
+[tool.pytest.ini_options]
+addopts = [
+    "--import-mode=importlib",
+]
+pythonpath = [
+  "src"
+]
