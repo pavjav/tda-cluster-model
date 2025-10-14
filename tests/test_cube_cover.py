@@ -4,7 +4,7 @@ Tests for CubicalCover functionality.
 """
 
 import numpy as np
-from tda_cluster_model.base_mapper.cube_cover.core import (
+from xgb_mapper.base_mapper.cube_cover.core import (
     CubicalCover,
     ExclusiveCubicalCover,
 )

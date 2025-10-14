@@ -3,7 +3,7 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tda-cluster-model"
+name = "xgb-mapper"
 authors = [
   { name="Pavel", email="your.email@example.com" },
 ]
@@ -17,10 +17,6 @@ classifiers = [
     "Topic :: Machine Learning",
     "Intended Audience :: Developers",
     "Typing :: Typed"
-]
-dependencies = [
-    "numpy",
-    "scikit-learn",
 ]
 keywords = [
   "gradient boosting",

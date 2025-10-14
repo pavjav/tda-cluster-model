@@ -23,8 +23,7 @@ class XGBMapper(BaseClass):
         n_learners=10,
         regularization=None,  # l1,l2,both,None
         learning_rate=0.1,
-        mu=0.1,  # l1 coefficient
-        eta=0.1,  # l2 coefficient
+        reg_coef=0.1, # regularization parameter
         cover="cubical",
         cluster="DBSCAN",  # DBSCAN,HDBSCAN
         type="regressor",
@@ -85,25 +84,15 @@ class XGBMapper(BaseClass):
         else:
             raise Exception("learning_rate must be a positive float")
 
-        if mu is None:
-            self.mu = 0.1
-        elif isinstance(mu, (float, int)):
-            if mu >= 0.0:
-                self.mu = mu
+        if reg_coef is None:
+            self.reg_coef = 0.1
+        elif isinstance(reg_coef, (float, int)):
+            if reg_coef >= 0.0:
+                self.reg_coef = reg_coef
             else:
-                raise Exception("mu must be a non-negative float")
+                raise Exception("reg_coef must be a non-negative float")
         else:
-            raise Exception("mu must be a non-negative float")
-
-        if eta is None:
-            self.eta = 0.1
-        elif isinstance(eta, (float, int)):
-            if eta >= 0.0:
-                self.eta = eta
-            else:
-                raise Exception("eta must be a non-negative float")
-        else:
-            raise Exception("eta must be a non-negative float")
+            raise Exception("reg_coef must be a non-negative float")
         
         if init_learner is None:
             self.init_learner = "mean"
@@ -171,8 +160,7 @@ class XGBMapper(BaseClass):
             "n_learners": self.n_learners,
             "regularization": self.regularization,
             "learning_rate": self.learning_rate,
-            "mu": self.mu,
-            "eta": self.eta,
+            "reg_coef": self.reg_coef,
             "cover": self.cover,
             "cluster": self.cluster,
             "type": self.type,
@@ -199,7 +187,7 @@ class XGBMapper(BaseClass):
                 return ones(shape=y.shape)
             elif self.regularization == "l2":
                 #TODO: Implement l2 reg
-                return (f - y) * (self.eta / (1.0 + self.eta))
+                return (f - y) * (self.reg_coef / (1.0 + self.reg_coef))
         elif self.type == "binary:logistic":
             if self.regularization is None:
                 return self.sigmoid(f) - y
@@ -217,7 +205,7 @@ class XGBMapper(BaseClass):
             elif self.regularization == "l1":
                 return ones(shape=y.shape)
             elif self.regularization == "l2":
-                return self.eta / (1.0 + self.eta)
+                return self.reg_coef / (1.0 + self.reg_coef)
         elif self.type == "binary:logistic":
             if self.regularization is None:
                 return self.sigmoid(f) * (1.0 - self.sigmoid(f))

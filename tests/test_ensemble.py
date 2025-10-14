@@ -5,49 +5,44 @@ Tests for BaseMapper class functionality.
 
 import numpy as np
 from sklearn.datasets import make_circles
-from tda_cluster_model.base_mapper.base_class.core import BaseCompute
-from tda_cluster_model.base_mapper.mapper import BaseMapper
-from tda_cluster_model.xgbmapper import XGBMapper
+from xgb_mapper.base_mapper.base_class.core import BaseCompute
+from xgb_mapper.base_mapper.mapper import BaseMapper
+from xgb_mapper.xgbmapper import XGBMapper
 
 import pytest
 
 @pytest.mark.parametrize(
-    "p_n_learners,p_regularization,p_learning_rate,p_mu,p_eta,p_init_learner,p_adaptive_intervals",
+    "p_n_learners,p_regularization,p_learning_rate,p_reg_coef,p_init_learner,p_adaptive_intervals",
     [
-        (None, None, None, None, None, None, None),
-        (10, None, None, None, None, None, None),
-        (-1, None, None, None, None, None, None),
-        ("foo", None, None, None, None, None, None),
-        (None, "l1", None, None, None, None, None),
-        (None, "l2", None, None, None, None, None),
-        (None, "both", None, None, None, None, None),
-        (None, "foo", None, None, None, None, None),
-        (None, None, 0.1, None, None, None, None),
-        (None, None, -0.1, None, None, None, None),
-        (None, None, 1, None, None, None, None),
-        (None, None, "foo", None, None, None, None),
-        (None, None, None, 0.1, None, None, None),
-        (None, None, None, -0.1, None, None, None),
-        (None, None, None, "foo", None, None, None),
-        (None, None, None, 1, None, None, None),
-        (None, None, None, None, 0.1, None, None),
-        (None, None, None, None, -0.1, None, None),
-        (None, None, None, None, "foo", None, None),
-        (None, None, None, None, 1, None, None),
-        (None, None, None, None, None, "mean", None),
-        (None, None, None, None, None, "mapper", None),
-        (None, None, None, None, None, "foo", None),
-        (None, None, None, None, None, None, True),
-        (None, None, None, None, None, None, False),
-        (None, None, None, None, None, None, "foo"),
+        (None, None, None, None, None, None),
+        (10, None, None, None, None, None),
+        (-1, None, None, None, None, None),
+        ("foo", None, None, None, None, None),
+        (None, "l1", None, None, None, None),
+        (None, "l2", None, None, None, None),
+        (None, "both", None, None, None, None),
+        (None, "foo", None, None, None, None),
+        (None, None, 0.1, None, None, None),
+        (None, None, -0.1, None, None, None),
+        (None, None, 1, None, None, None),
+        (None, None, "foo", None, None, None),
+        (None, None, None, 0.1, None, None),
+        (None, None, None, -0.1, None, None),
+        (None, None, None, "foo", None, None),
+        (None, None, None, 1, None, None),
+        (None, None, None, None,  "mean", None),
+        (None, None, None, None, "mapper", None),
+        (None, None, None, None, "foo", None),
+        (None, None, None, None, None, True),
+        (None, None, None, None, None, False),
+        (None, None, None, None, None, "foo"),
     ]
 )
 def test_xgb_mapper_initialization_xgb_specific(
     p_n_learners,
     p_regularization,
     p_learning_rate,
-    p_mu,
-    p_eta,
+    p_reg_coef,
     p_init_learner,
     p_adaptive_intervals
 ):
@@ -90,38 +85,23 @@ def test_xgb_mapper_initialization_xgb_specific(
                 )
             except Exception as e:
                 assert str(e) == "learning_rate must be a positive float"
-    elif p_mu is not None:
-        if isinstance(p_mu, (float, int)):
-            if p_mu < 0.0:
+    elif p_reg_coef is not None:
+        if isinstance(p_reg_coef, (float, int)):
+            if p_reg_coef < 0.0:
                 try:
                     XGBMapper(
-                        mu=p_mu,
+                        reg_coef=p_reg_coef,
                     )
                 except Exception as e:
-                    assert str(e) == "mu must be a non-negative float"
+                    assert str(e) == "reg_coef must be a non-negative float"
         else:
             try:
                 XGBMapper(
-                    mu=p_mu,
+                    reg_coef=p_reg_coef,
                 )
             except Exception as e:
-                assert str(e) == "mu must be a non-negative float"
-    elif p_eta is not None:
-        if isinstance(p_eta, (float, int)):
-            if p_eta < 0.0:
-                try:
-                    XGBMapper(
-                        eta=p_eta,
-                    )
-                except Exception as e:
-                    assert str(e) == "eta must be a non-negative float"
-        else:
-            try:
-                XGBMapper(
-                    eta=p_eta,
-                )
-            except Exception as e:
-                assert str(e) == "eta must be a non-negative float"
+                assert str(e) == "reg_coef must be a non-negative float"
+
     elif p_init_learner is not None and p_init_learner not in ["mean", "mapper"]:
         try:
             XGBMapper(
@@ -141,8 +121,7 @@ def test_xgb_mapper_initialization_xgb_specific(
             n_learners=p_n_learners,
             regularization=p_regularization,
             learning_rate=p_learning_rate,
-            mu=p_mu,
-            eta=p_eta,
+            reg_coef=p_reg_coef,
             init_learner=p_init_learner,
             adaptive_intervals=p_adaptive_intervals
         )

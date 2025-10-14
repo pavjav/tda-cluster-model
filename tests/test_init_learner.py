@@ -5,7 +5,7 @@ Tests for InitLearner class functionality.
 
 import numpy as np
 from sklearn.datasets import make_circles
-from tda_cluster_model.init_learner import XGBMapperInitLearner
+from xgb_mapper.init_learner import XGBMapperInitLearner
 
 import pytest
 

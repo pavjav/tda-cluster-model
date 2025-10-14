@@ -5,8 +5,8 @@ Tests for BaseMapper class functionality.
 
 import numpy as np
 from sklearn.datasets import make_circles
-from tda_cluster_model.base_mapper.base_class.core import BaseCompute
-from tda_cluster_model.base_mapper import BaseMapper
+from xgb_mapper.base_mapper.base_class.core import BaseCompute
+from xgb_mapper.base_mapper import BaseMapper
 
 import pytest
 
