@@ -27,33 +27,99 @@ pip install -e .
 ```
 
 ## Usage Examples
+There are two usable models in this package. The first is the MAPPER Regressor/Classifier called `BaseMapper`. These are used as the base "weak learners" for `XGBMapper`. The titular `XGBMapper` is the intended use for this package and has some more customizability.
 
 ### Base MAPPER Usage
-The base MAPPER
+In the `BaseMapper` examples, it is recommended to not provide `n_intervals` or `delta` parameters. The optimal ones are computed in the `fit()` method when they are not supplied.
+
+This is *not* the case for `XGBMapper`. See details in XGBMapper Usage for those.
+
+Breakdown of used parameters:
+- `cover`: This can only be `'cubical'` (default).
+- `cluster`: This can be `'DBSCAN'` (default) or `'HDBSCAN'`.
+- `type`: This can be `'regressor'` (default) or `'binary:logistic'`.
+- `n_intervals`: The number of sub-intervals used in subdivision of $y$ array for mapper pipeline. Do not include or set to `None` (default) to automatically compute.
+- `gain`: This is a float between 0 and 1, fractional overlap used in cube cover of $y$ array for mapper pipeline. Will use `0.3` as default.
+- `min_cluster_size`: Used in `HDBSCAN` as cluster cutoff in this cluster method.
+- `min_samples`: 
+    - `type = 'DBSCAN'`: core point classification cutoff in this cluster method. Use 5 by default.
+    - `type = 'HDBSCAN'`: $k$-nearest neighbor parameter in this cluster method. Use `min_cluster_size` if None or not provided.
+- `delta`: Positive float used as neighborhood-epsilon parameter in `DBSCAN`/`HDBSCAN`
+- `threshold`: Probability threshold in `predict()` method when type is `'binary:logistic'`
+
+#### The BaseMapper for a regressor with the DBSCAN cluster:
+
 ```python
-from xgb_mapper import XGBMapper
+from xgb_mapper.base_mapper import BaseMapper
 
 # Initialize mapper
-mapper = XGBMapper(
-    n_learners=10,
-    type="regressor",
-    regularization="l2", #or 'l1' or True. If True, default to 'l2' for regressor
-    cluster = 'DBSCAN' # or 'HDBSCAN'
-    learning_rate=0.1,
-    reg_coef=0.01,
-    init_learner = 'mean', # or 'mapper'
-    n_intervals = 5
+reg_mapper = BaseMapper(
+        cluster="DBSCAN", #Or use HDBSCAN
+        type="regressor",
+        n_intervals=5, #Or do not include to be automatically computed, used in mapper pipeline
+        gain=0.3, #Default value, overlap fraction for target subdivision
+        delta=0.1, #Or do not include to be automatically computed, used in both cluster methods
 )
 
 # Fit the model
-mapper.fit(X, y)
+reg_mapper.fit(X, y)
 
 # Make predictions
-predictions = mapper.predict(X_test)
+predictions = reg_mapper.predict(X_test)
+```
+#### The BaseMapper for a regressor with the HDBSCAN cluster:
+```python
+from xgb_mapper.base_mapper import BaseMapper
+
+# Initialize mapper
+reg_mapper = BaseMapper(
+        cluster="HDBSCAN", #Or use HDBSCAN
+        type="regressor",
+        n_intervals=5, #Or do not include to be automatically computed, used in mapper pipeline
+        gain=0.3, #Default value, overlap fraction for target subdivision
+        min_cluster_size= 5, #Default value, used in HDBSCAN
+        min_samples=2, #Default value, used in HDBSCAN
+        delta=0.1, #Or do not include to be automatically computed, used in both cluster methods
+        threshold=0.5, #Default probability threshold for binary:logistic models
+
+)
+
+# Fit the model
+reg_mapper.fit(X, y)
+
+# Make predictions
+predictions = reg_mapper.predict(X_test)
 ```
 
 
 ### XGBMapper Basic Usage
+
+
+
+Parameters used across the weak learners:
+- `cover`: This can only be `'cubical'` (default).
+- `cluster`: This can be `'DBSCAN'` (default) or `'HDBSCAN'`.
+- `type`: This can be `'regressor'` (default) or `'binary:logistic'`.
+- `n_intervals`: The number of sub-intervals used in subdivision of $y$ array for mapper pipeline. Do not include or set to `None` (default) to automatically compute. <b>Recommended to set to a static number like 5.</b>
+- `gain`: This is a float between 0 and 1, fractional overlap used in cube cover of $y$ array for mapper pipeline. Will use `0.3` as default.
+- `min_cluster_size`: Used in `HDBSCAN` as cluster cutoff in this cluster method.
+- `min_samples`: 
+    - `type = 'DBSCAN'`: core point classification cutoff in this cluster method. Use 5 by default.
+    - `type = 'HDBSCAN'`: $k$-nearest neighbor parameter in this cluster method. Use `min_cluster_size` if None or not provided.
+- `delta`: Positive float used as neighborhood-epsilon parameter in `DBSCAN`/`HDBSCAN`. <b>Recommended to leave alone or use `None`</b>
+- `threshold`: Probability threshold in `predict()` method when type is `'binary:logistic'`
+
+Additional parameters used exclusively in XGBMapper:
+- `n_learners`: The number of learners to be used in the ensemble, i.e. the number of MAPPER Regressors trained. Default is 10.
+- `regularization`:
+    - `'l1'`: Use L1 regularization when type is `'regressor'`, else use entropy regularization when type is `'binary:logistic'`
+    - `'l2'`: Use L2 regularization when type is `'regressor'`, else use entropy regularization when type is `'binary:logistic'`
+    - `True`: When True, use L2 for `'regressor'` type and entropy regularization for `'binary:logistic'` type.
+    - `None`: When None or not supplied, no regularization is applied.
+- `learning_rate`: The rate at which this model learns, this is $\eta$ in the model summary below. Uses 0.1 as default.
+- `reg_coef`: This is the regularization coefficient. A hyperparameter to be tuned. Uses 0.1 as default.
+- `init_learner`: This can be `'mean'` or `'mapper'`. This determines whether or not the first learner should also be a mapper, or a just return the average $y$ value in the training set. Can be used for stability. Defaults to `'mean'`.
+- `adaptive_interval`: If set to `True`, it will attempt to adaptively update the `n_intervals` in the `BaseMapper` learners. <b>Highly experimental, recommended to leave alone or set to `None`</b>
 
 ```python
 from xgb_mapper import XGBMapper
@@ -115,24 +181,24 @@ $$
 Now train another MAPPER regressor $\phi_{n+1}$ on $-\frac{g_n}{h_n}$
 And then define:
 
-$$ f_{n+1}:=f_n+\phi_{n+1}$$
+$$ f_{n+1}:=f_n+\eta\cdot\phi_{n+1}$$
 
 When the model type is binary logistic, we take $\mathcal{L}$ to be the binary cross-entropy of $\sigma\circ f_n$ against the label $y$:
 
 $$
-\mathcal{L}(f_{n},y)=-\sigma(f_n)y-(1-\sigma(f_n))(1-y)
+\mathcal{L}(f_{n},y)=-\sigma(f_n)\cdot y-\big(1-\sigma(f_n)\big)\cdot\big(1-y\big)
 $$
 
 so that
 
 $$g_n:=\frac{\delta \mathcal{L}}{\delta f_n}=\sigma(f_n)-y\newline
-h_n:=\frac{\delta^2\mathcal{L}}{\delta f_n^2}=\sigma(f_n)(1-\sigma(f_n))
+h_n:=\frac{\delta^2\mathcal{L}}{\delta f_n^2}=\sigma(f_n)\cdot(1-\sigma(f_n))
 $$
 
 Now train another MAPPER regressor $\phi_{n+1}$ on $-\frac{g_n}{h_n}$
 And then define:
 
-$$ f_{n+1}:=f_n+\phi_{n+1},\newline
+$$ f_{n+1}:=f_n+\eta\cdot\phi_{n+1},\newline
 F_{n+1}=\sigma\circ f_{n+1}$$
 
 
