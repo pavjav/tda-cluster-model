@@ -50,6 +50,7 @@ def test_base_compute_sigmoid():
         (None, None, None, None, None, 0, None, None, None),
         (None, None, None, None, None, "foo", None, None, None),
         (None, None, None, None, None, None, 1, None, None),
+        (None, "HDBSCAN", None, None, None, None, 1, None, None),
         (None, None, None, None, None, None, -1, None, None),
         (None, None, None, None, None, None, 0, None, None),
         (None, None, None, None, None, None, "foo", None, None),
@@ -73,6 +74,13 @@ def test_base_mapper_initialization(
     p_delta,
     p_threshold,
 ):
+    if p_min_samples is None and p_cluster=='HDBSCAN':
+        t = BaseMapper(
+            min_samples=p_min_samples,
+            cluster=p_cluster
+        )
+        assert t.min_cluster_size==t.min_samples
+
     """Test BaseMapper initialization."""
     if p_cover is not None and p_cover not in ["cubical"]:
         try:

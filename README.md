@@ -42,7 +42,7 @@ Breakdown of used parameters:
 - `gain`: This is a float between 0 and 1, fractional overlap used in cube cover of $y$ array for mapper pipeline. Will use `0.3` as default.
 - `min_cluster_size`: Used in `HDBSCAN` as cluster cutoff in this cluster method.
 - `min_samples`: 
-    - `type = 'DBSCAN'`: core point classification cutoff in this cluster method. Use 5 by default.
+    - `type = 'DBSCAN'`: core point classification cutoff in this cluster method. Uses 2 by default.
     - `type = 'HDBSCAN'`: $k$-nearest neighbor parameter in this cluster method. Use `min_cluster_size` if None or not provided.
 - `delta`: Positive float used as neighborhood-epsilon parameter in `DBSCAN`/`HDBSCAN`
 - `threshold`: Probability threshold in `predict()` method when type is `'binary:logistic'`

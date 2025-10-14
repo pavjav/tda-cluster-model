@@ -32,7 +32,7 @@ class BaseMapper(BaseClass):
         type: str|None="regressor",
         n_intervals: int|None=None,
         gain: float|None=0.3,
-        min_cluster_size: int|None=5,
+        min_cluster_size: int|None=2,
         min_samples: int|None=2,
         delta: float|None=None,
         threshold: float|None=0.5,
@@ -97,7 +97,7 @@ class BaseMapper(BaseClass):
             else:
                 raise Exception("min_cluster_size must be a positive integer")
         elif min_cluster_size is None:
-            self.min_cluster_size = 5
+            self.min_cluster_size = 2
         else:
             raise Exception("min_cluster_size must be a positive integer")
         if isinstance(min_samples, int):
@@ -105,6 +105,8 @@ class BaseMapper(BaseClass):
                 self.min_samples = min_samples
             else:
                 raise Exception("min_samples must be a positive integer")
+        elif min_samples is None and type=='HDBSCAN':
+            self.min_samples = self.min_cluster_size
         elif min_samples is None:
             self.min_samples = 2
         else:
@@ -157,7 +159,10 @@ class BaseMapper(BaseClass):
         if self.cluster == "DBSCAN":
             from sklearn.cluster import DBSCAN
 
-            return DBSCAN(eps=self.delta)
+            return DBSCAN(
+                eps=self.delta,
+                min_samples=self.min_samples
+            )
         elif self.cluster == "HDBSCAN":
             from sklearn.cluster import HDBSCAN
 
