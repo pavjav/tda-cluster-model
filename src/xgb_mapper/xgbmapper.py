@@ -325,7 +325,8 @@ class XGBMapper(BaseClass):
 
     def score(self, X, y):
         """
-        Return the coefficient of determination R^2 of the prediction.
+        Return the coefficient of determination R^2 of the prediction if type is regressor,
+        or accuracy if type is binary:logistic.
 
         Parameters
         ----------

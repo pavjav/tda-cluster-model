@@ -46,6 +46,7 @@ Breakdown of used parameters:
     - `type = 'HDBSCAN'`: $k$-nearest neighbor parameter in this cluster method. Use `min_cluster_size` if None or not provided.
 - `delta`: Positive float used as neighborhood-epsilon parameter in `DBSCAN`/`HDBSCAN`
 - `threshold`: Probability threshold in `predict()` method when type is `'binary:logistic'`
+- `smoothing`: This can be `True` (default) or `False`. This determines if the cluster representative values are "smoothed" or not. Smoothing is just taking the average values of its own cluster value and those "adjacent" to it. Setting this `False` will use the cluster representative value and not the weighted cluster representative value for the final output.
 
 #### The BaseMapper for a regressor with the DBSCAN cluster:
 
@@ -108,6 +109,7 @@ Parameters used across the weak learners:
     - `type = 'HDBSCAN'`: $k$-nearest neighbor parameter in this cluster method. Use `min_cluster_size` if None or not provided.
 - `delta`: Positive float used as neighborhood-epsilon parameter in `DBSCAN`/`HDBSCAN`. <b>Recommended to leave alone or use `None`</b>
 - `threshold`: Probability threshold in `predict()` method when type is `'binary:logistic'`
+- `smoothing`: This can be `True` (default) or `False`. This determines if the cluster representative values are "smoothed" or not. Smoothing is just taking the average values of its own cluster value and those "adjacent" to it. Setting this `False` will use the cluster representative value and not the weighted cluster representative value for the final output.
 
 Additional parameters used exclusively in XGBMapper:
 - `n_learners`: The number of learners to be used in the ensemble, i.e. the number of MAPPER Regressors trained. Default is 10.
@@ -154,7 +156,7 @@ The MAPPER Algorithm [[3]](#3) is a qualitative analysis method of complex datas
 
 The MAPPER Algorithm itself is used to analyze a 2-tensor dataset, $X$, by a (sometimes fuzzy) subdivision of the output of some lens function/cover of $X$. One could also look at subdivisions of an output of an associated array, $y$, under the assumption that it is some function of $X$. Via this subdivision we can tease apart patterns in $X$ and use a clustering algorithm on the pre-image of each subdivision of $y$. When we give the subdivision an overlap, often reffered to as the "gain" of the covering. A topological graph can then be constructed, where each node corresponds to a cluster of some pre-image, and edges are formed between nodes wheneve a point belongs to two clusters. This is the MAPPER graph. For an overview of the MAPPER Algorithm and its various implementations, the [following 2025 review](https://arxiv.org/pdf/2504.09042) by Madukpe, et. al. is extremely helpful.
 
-Now assign to each cluster both a representative centroid and a representative value. The representative value is just the average value of $y$  within a cluster. The representative weighted value is then the weighted value of the representative value using the relative size of each cluster as the weight.
+Now assign to each cluster both a representative centroid and a representative value. The representative value is just the average value of $y$  within a cluster. The representative weighted value is then the weighted value of the representative value using the relative size of each cluster as the weight. The size of the cluster is the number of points that the cluster is comprised of.
 
 If X takes on values in some topological space $\mathcal{X}\subset \mathbf{R}^d$, we can define a `regressor` $f:\mathcal{X}\to\mathbf{R}$ that takes the weighted representative value as the centroid it is closest to. (Or if it is closest to multiple centroids, it will take the average of those)
 
