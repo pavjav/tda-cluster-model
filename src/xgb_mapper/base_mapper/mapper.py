@@ -36,6 +36,7 @@ class BaseMapper(BaseClass):
         min_samples: int|None=2,
         delta: float|None=None,
         threshold: float|None=0.5,
+        smoothing: bool=True,
     ):
         """
         Initialize the BaseMapper.
@@ -60,6 +61,8 @@ class BaseMapper(BaseClass):
             Epsilon parameter for clustering
         threshold : float, default=0.5
             Decision threshold for binary classification
+        smoothing : bool, default=True
+            Whether to apply local smoothing to representative node values
         """
         if cover is None:
             cover = "cubical"
@@ -120,7 +123,7 @@ class BaseMapper(BaseClass):
             self.threshold = 0.5
         else:
             raise Exception("threshold must be a float in [0.0, 1.0]")
-        
+        self.smoothing = smoothing
         super().__init__(n_intervals=n_intervals, delta=delta)
         self._fitted = False
 
@@ -140,6 +143,7 @@ class BaseMapper(BaseClass):
             "min_samples": self.min_samples,
             "delta": self.delta,
             "threshold": self.threshold,
+            "smoothing": self.smoothing,
         }
 
     def set_params(self, **params):
@@ -224,7 +228,8 @@ class BaseMapper(BaseClass):
         self._node_elements = self._graph.vs["node_elements"]
         self._node_centroids = []
         self._node_values = []
-
+        if self.smoothing:
+            self._node_sizes = [len(elements) for elements in self._node_elements if len(elements) > 0]
         # Compute centroids and representative values for each node
         for i, elements in enumerate(self._node_elements):
             if len(elements) > 0:
@@ -232,11 +237,27 @@ class BaseMapper(BaseClass):
                 self._node_centroids.append(centroid)
 
                 # For regression: mean of y values
-                # For classification: mode or mean of mapped values
+                # For classification: mean of mapped values
                 node_y_values = y[elements]
                 representative_value = mean(node_y_values)
 
                 self._node_values.append(representative_value)
+
+        if self.smoothing:
+            temp = []
+            adj_matrix = array(self._graph.get_adjacency())
+            for i, value in enumerate(self._node_values):
+                neighbor_indices = array(adj_matrix[i].nonzero()[0])
+                if len(neighbor_indices) > 0:
+                    total_size = self._node_sizes[i] + sum([self._node_sizes[j] for j in neighbor_indices])
+                    values = [(self._node_values[j]*self._node_sizes[j]) for j in neighbor_indices]
+                    values.append(value*self._node_sizes[i])
+                    neighbor_values = array(values)
+                    smoothed_value = sum(neighbor_values)/total_size
+                    temp.append(smoothed_value)
+                else:
+                    temp.append(value)
+            self._node_values = temp
 
         self._fitted = True
 
@@ -348,7 +369,8 @@ class BaseMapper(BaseClass):
 
     def score(self, X: ndarray, y: ndarray):
         """
-        Return the coefficient of determination R^2 of the prediction.
+        Return the coefficient of determination R^2 of the prediction if type is regressor,
+        or accuracy if type is binary:logistic.
 
         Parameters
         ----------
